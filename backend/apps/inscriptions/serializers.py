@@ -1,28 +1,51 @@
 from rest_framework import serializers
 
-from apps.activities.models import Activity
-from apps.activities.serializers import ActivitySerializer
+from apps.activities.serializers import ActivityListSerializer
 
 from .models import Inscription
 
 
 class InscriptionSerializer(serializers.ModelSerializer):
-    activity = ActivitySerializer(read_only=True)
-    activity_id = serializers.PrimaryKeyRelatedField(
-        queryset=Activity.objects.all(), source="activity", write_only=True
-    )
+    activity_title = serializers.CharField(source="activity.title", read_only=True)
+    activity_date = serializers.DateField(source="activity.date_start", read_only=True)
     user = serializers.StringRelatedField(read_only=True)
 
     class Meta:
         model = Inscription
-        fields = ("id", "user", "activity", "activity_id", "status", "notes", "created_at", "updated_at")
-        read_only_fields = ("id", "user", "status", "created_at", "updated_at")
+        fields = (
+            "id",
+            "user",
+            "activity",
+            "activity_title",
+            "activity_date",
+            "status",
+            "confirmation_code",
+            "inscription_date",
+            "attended",
+            "attendance_date",
+            "notes",
+        )
+        read_only_fields = (
+            "id",
+            "user",
+            "status",
+            "confirmation_code",
+            "inscription_date",
+            "attended",
+            "attendance_date",
+        )
 
-    def validate_activity_id(self, activity):
+
+class InscriptionCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Inscription
+        fields = ("activity",)
+
+    def validate_activity(self, activity):
+        if not activity.is_active:
+            raise serializers.ValidationError("La actividad no está disponible para inscripción.")
         if activity.is_full:
             raise serializers.ValidationError("La actividad ya alcanzó su capacidad máxima.")
-        if activity.status != Activity.Status.PUBLISHED:
-            raise serializers.ValidationError("La actividad no está disponible para inscripción.")
         return activity
 
     def validate(self, attrs):
@@ -37,7 +60,9 @@ class InscriptionSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 
-class InscriptionStatusUpdateSerializer(serializers.ModelSerializer):
+class InscriptionListSerializer(serializers.ModelSerializer):
+    activity = ActivityListSerializer(read_only=True)
+
     class Meta:
         model = Inscription
-        fields = ("status", "notes")
+        fields = ("id", "activity", "status", "confirmation_code", "inscription_date", "attended")

@@ -1,10 +1,18 @@
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import ScopedRateThrottle, UserRateThrottle
 
 
-class ChatbotRateThrottle(ScopedRateThrottle):
-    """Rate limit for chatbot message endpoint to avoid abuse."""
+class ChatThrottle(UserRateThrottle):
+    """Rate limit for the chatbot message endpoint to avoid abuse."""
 
-    scope = "chatbot"
+    scope = "chat"
+    THROTTLE_RATES = {"chat": "30/min"}
+
+
+class InscriptionThrottle(UserRateThrottle):
+    """Rate limit for creating inscriptions."""
+
+    scope = "inscription"
+    THROTTLE_RATES = {"inscription": "10/hour"}
 
 
 class AuthRateThrottle(ScopedRateThrottle):

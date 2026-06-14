@@ -3,48 +3,27 @@ from django.db import models
 from apps.core.models import TimeStampedModel
 
 
-class FAQCategory(TimeStampedModel):
-    name = models.CharField(max_length=100, unique=True)
-    slug = models.SlugField(max_length=120, unique=True)
+class EducationalContent(TimeStampedModel):
+    class ContentType(models.TextChoices):
+        FAQ = "faq", "Pregunta frecuente"
+        ARTICLE = "article", "Artículo"
+        GUIDE = "guide", "Guía"
+        ANNOUNCEMENT = "announcement", "Anuncio"
 
-    class Meta:
-        verbose_name = "FAQ category"
-        verbose_name_plural = "FAQ categories"
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name
-
-
-class FAQ(TimeStampedModel):
-    category = models.ForeignKey(FAQCategory, on_delete=models.SET_NULL, null=True, related_name="faqs")
-    question = models.CharField(max_length=500)
-    answer = models.TextField()
+    title = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=20, choices=ContentType.choices, default=ContentType.FAQ)
+    category = models.CharField(max_length=100, blank=True)
+    body = models.TextField()
     keywords = models.CharField(
         max_length=500,
         blank=True,
         help_text="Palabras clave separadas por comas usadas para coincidencias del chatbot",
     )
-    is_active = models.BooleanField(default=True)
-    priority = models.PositiveIntegerField(default=0, help_text="Mayor prioridad = se prueba primero")
+    is_published = models.BooleanField(default=True)
+    order = models.PositiveIntegerField(default=0)
 
     class Meta:
-        verbose_name = "FAQ"
-        verbose_name_plural = "FAQs"
-        ordering = ["-priority", "question"]
-
-    def __str__(self):
-        return self.question
-
-
-class Announcement(TimeStampedModel):
-    title = models.CharField(max_length=255)
-    body = models.TextField()
-    is_active = models.BooleanField(default=True)
-    publish_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ["-created_at"]
+        ordering = ["order", "title"]
 
     def __str__(self):
         return self.title

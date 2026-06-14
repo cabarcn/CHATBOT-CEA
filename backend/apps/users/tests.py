@@ -11,16 +11,15 @@ User = get_user_model()
 class TestUserRegistration:
     def setup_method(self):
         self.client = APIClient()
-        self.url = reverse("users:register")
+        self.url = reverse("auth-register")
 
     def test_register_success(self):
         payload = {
             "username": "juanperez",
             "email": "juan@example.com",
             "password": "S3curePass!23",
-            "password2": "S3curePass!23",
-            "first_name": "Juan",
-            "last_name": "Perez",
+            "password_confirm": "S3curePass!23",
+            "full_name": "Juan Perez",
         }
         response = self.client.post(self.url, payload, format="json")
         assert response.status_code == status.HTTP_201_CREATED
@@ -32,7 +31,7 @@ class TestUserRegistration:
             "username": "juanperez2",
             "email": "juan2@example.com",
             "password": "S3curePass!23",
-            "password2": "Different!23",
+            "password_confirm": "Different!23",
         }
         response = self.client.post(self.url, payload, format="json")
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -43,10 +42,30 @@ class TestUserRegistration:
             "username": "newuser",
             "email": "dup@example.com",
             "password": "S3curePass!23",
-            "password2": "S3curePass!23",
+            "password_confirm": "S3curePass!23",
         }
         response = self.client.post(self.url, payload, format="json")
         assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+@pytest.mark.django_db
+class TestLogin:
+    def setup_method(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(username="maria", email="maria@example.com", password="S3curePass!23")
+
+    def test_login_with_email(self):
+        response = self.client.post(
+            reverse("auth-login"), {"email": "maria@example.com", "password": "S3curePass!23"}, format="json"
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert "access" in response.data
+
+    def test_login_invalid_credentials(self):
+        response = self.client.post(
+            reverse("auth-login"), {"email": "maria@example.com", "password": "wrong"}, format="json"
+        )
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
 @pytest.mark.django_db
@@ -56,11 +75,11 @@ class TestMeView:
         self.user = User.objects.create_user(username="maria", email="maria@example.com", password="S3curePass!23")
 
     def test_me_requires_auth(self):
-        response = self.client.get(reverse("users:me"))
+        response = self.client.get(reverse("user-me"))
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     def test_me_returns_profile(self):
         self.client.force_authenticate(self.user)
-        response = self.client.get(reverse("users:me"))
+        response = self.client.get(reverse("user-me"))
         assert response.status_code == status.HTTP_200_OK
         assert response.data["username"] == "maria"

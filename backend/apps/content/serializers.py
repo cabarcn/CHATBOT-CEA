@@ -1,26 +1,21 @@
 from rest_framework import serializers
 
-from .models import FAQ, Announcement, FAQCategory
+from .models import EducationalContent
 
 
-class FAQCategorySerializer(serializers.ModelSerializer):
+class EducationalContentSerializer(serializers.ModelSerializer):
     class Meta:
-        model = FAQCategory
-        fields = ("id", "name", "slug")
-
-
-class FAQSerializer(serializers.ModelSerializer):
-    category = FAQCategorySerializer(read_only=True)
-    category_id = serializers.PrimaryKeyRelatedField(
-        queryset=FAQCategory.objects.all(), source="category", write_only=True, required=False, allow_null=True
-    )
-
-    class Meta:
-        model = FAQ
-        fields = ("id", "category", "category_id", "question", "answer", "keywords", "is_active", "priority")
-
-
-class AnnouncementSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Announcement
-        fields = ("id", "title", "body", "is_active", "publish_at", "created_at")
+        model = EducationalContent
+        fields = (
+            "id",
+            "title",
+            "content_type",
+            "category",
+            "body",
+            "keywords",
+            "is_published",
+            "order",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("id", "created_at", "updated_at")

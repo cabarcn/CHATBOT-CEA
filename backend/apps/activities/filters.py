@@ -4,19 +4,12 @@ from .models import Activity
 
 
 class ActivityFilter(django_filters.FilterSet):
-    category = django_filters.CharFilter(field_name="category__slug", lookup_expr="iexact")
-    status = django_filters.CharFilter(field_name="status", lookup_expr="iexact")
-    start_after = django_filters.DateTimeFilter(field_name="start_datetime", lookup_expr="gte")
-    start_before = django_filters.DateTimeFilter(field_name="start_datetime", lookup_expr="lte")
-    search = django_filters.CharFilter(method="filter_search")
+    type = django_filters.CharFilter(field_name="type", lookup_expr="iexact")
+    target_audience = django_filters.CharFilter(field_name="target_audience", lookup_expr="iexact")
+    date_start = django_filters.DateFilter(field_name="date_start", lookup_expr="exact")
+    date_after = django_filters.DateFilter(field_name="date_start", lookup_expr="gte")
+    date_before = django_filters.DateFilter(field_name="date_start", lookup_expr="lte")
 
     class Meta:
         model = Activity
-        fields = ("category", "status", "start_after", "start_before", "search")
-
-    def filter_search(self, queryset, name, value):
-        from django.db.models import Q
-
-        return queryset.filter(
-            Q(title__icontains=value) | Q(description__icontains=value) | Q(location__icontains=value)
-        )
+        fields = ("type", "target_audience", "date_start", "date_after", "date_before")

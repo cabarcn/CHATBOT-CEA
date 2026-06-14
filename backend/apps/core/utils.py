@@ -8,8 +8,3 @@ def normalize_text(text: str) -> str:
     text = text.lower().strip()
     text = unicodedata.normalize("NFKD", text)
     return "".join(ch for ch in text if not unicodedata.combining(ch))
-
-
-def slugify_keywords(keywords: str) -> list:
-    """Split a comma-separated keyword string into a normalized list."""
-    return [normalize_text(k) for k in keywords.split(",") if k.strip()]

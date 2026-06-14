@@ -4,30 +4,44 @@ from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.core.permissions import IsAdmin, IsOwnerOrAdmin
+from apps.core.throttling import InscriptionThrottle
+
 from .models import Inscription
-from .serializers import InscriptionSerializer, InscriptionStatusUpdateSerializer
+from .serializers import InscriptionCreateSerializer, InscriptionListSerializer, InscriptionSerializer
 
 
 class InscriptionViewSet(viewsets.ModelViewSet):
-    serializer_class = InscriptionSerializer
-    permission_classes = (permissions.IsAuthenticated,)
-    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+    permission_classes = (permissions.IsAuthenticated, IsOwnerOrAdmin)
+    http_method_names = ["get", "post", "delete", "head", "options"]
 
     def get_queryset(self):
         user = self.request.user
-        queryset = Inscription.objects.select_related("activity", "activity__category", "user")
-        if user.is_staff:
+        queryset = Inscription.objects.select_related("activity", "user")
+        if user.is_admin:
             return queryset
         return queryset.filter(user=user)
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return InscriptionCreateSerializer
+        if self.action == "list":
+            return InscriptionListSerializer
+        return InscriptionSerializer
+
+    def get_throttles(self):
+        if self.action == "create":
+            return [InscriptionThrottle()]
+        return super().get_throttles()
 
     def perform_create(self, serializer):
         inscription = serializer.save()
         send_mail(
             subject=f"Inscripción recibida: {inscription.activity.title}",
             message=(
-                f"Hola {inscription.user.first_name or inscription.user.username},\n\n"
-                f"Tu inscripción a la actividad '{inscription.activity.title}' ha sido "
-                f"registrada y está {inscription.get_status_display()}.\n\n"
+                f"Hola {inscription.user.full_name or inscription.user.username},\n\n"
+                f"Tu inscripción a la actividad '{inscription.activity.title}' ha sido registrada.\n"
+                f"Código de confirmación: {inscription.confirmation_code}\n\n"
                 "Equipo CEA"
             ),
             from_email=settings.DEFAULT_FROM_EMAIL,
@@ -35,19 +49,23 @@ class InscriptionViewSet(viewsets.ModelViewSet):
             fail_silently=True,
         )
 
-    @action(detail=True, methods=["patch"], permission_classes=(permissions.IsAdminUser,))
-    def set_status(self, request, pk=None):
-        inscription = self.get_object()
-        serializer = InscriptionStatusUpdateSerializer(inscription, data=request.data, partial=True)
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(InscriptionSerializer(inscription, context={"request": request}).data)
+        self.perform_create(serializer)
+        instance = serializer.instance
+        return Response(
+            InscriptionSerializer(instance, context={"request": request}).data, status=status.HTTP_201_CREATED
+        )
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         inscription = self.get_object()
-        if inscription.user != request.user and not request.user.is_staff:
-            return Response({"detail": "No autorizado."}, status=status.HTTP_403_FORBIDDEN)
-        inscription.status = Inscription.Status.CANCELLED
-        inscription.save(update_fields=["status", "updated_at"])
+        inscription.cancel(reason=request.data.get("reason", ""))
+        return Response(InscriptionSerializer(inscription, context={"request": request}).data)
+
+    @action(detail=True, methods=["post"], permission_classes=(permissions.IsAuthenticated, IsAdmin))
+    def mark_attended(self, request, pk=None):
+        inscription = self.get_object()
+        inscription.mark_attended()
         return Response(InscriptionSerializer(inscription, context={"request": request}).data)

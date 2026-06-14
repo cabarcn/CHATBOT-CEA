@@ -1,12 +1,12 @@
 """Rule-based chatbot engine for the CEA assistant.
 
 The engine matches incoming user messages against:
-1. FAQ entries (via keyword/question similarity).
+1. Educational content entries (via keyword/title similarity).
 2. Activity-related intents (listing upcoming activities).
 3. A small set of greeting/help intents.
 
 It returns a dict with the bot's reply text, the detected intent and a
-confidence score, which is persisted alongside the conversation.
+confidence score, which is persisted as a QueryLog entry.
 """
 
 from difflib import SequenceMatcher
@@ -14,7 +14,7 @@ from difflib import SequenceMatcher
 from django.utils import timezone
 
 from apps.activities.models import Activity
-from apps.content.models import FAQ
+from apps.content.models import EducationalContent
 from apps.core.utils import normalize_text
 
 GREETING_KEYWORDS = {"hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "hey", "hi"}
@@ -40,32 +40,32 @@ def _similarity(a: str, b: str) -> float:
     return SequenceMatcher(None, a, b).ratio()
 
 
-def _match_faq(normalized_message: str):
-    best_faq = None
+def _match_content(normalized_message: str):
+    best_content = None
     best_score = 0.0
-    for faq in FAQ.objects.filter(is_active=True).select_related("category"):
+    for content in EducationalContent.objects.filter(is_published=True):
         score = 0.0
-        keywords = [normalize_text(k) for k in faq.keywords.split(",") if k.strip()]
+        keywords = [normalize_text(k) for k in content.keywords.split(",") if k.strip()]
         for keyword in keywords:
             if keyword and keyword in normalized_message:
                 score = max(score, 0.9)
-        question_score = _similarity(normalized_message, normalize_text(faq.question))
-        score = max(score, question_score)
+        title_score = _similarity(normalized_message, normalize_text(content.title))
+        score = max(score, title_score)
         if score > best_score:
             best_score = score
-            best_faq = faq
-    return best_faq, best_score
+            best_content = content
+    return best_content, best_score
 
 
 def _list_upcoming_activities(limit: int = 5) -> str:
-    activities = Activity.objects.filter(
-        status=Activity.Status.PUBLISHED, start_datetime__gte=timezone.now()
-    ).order_by("start_datetime")[:limit]
+    activities = Activity.objects.filter(is_active=True, date_start__gte=timezone.now().date()).order_by("date_start")[
+        :limit
+    ]
     if not activities:
         return "Actualmente no hay actividades próximas publicadas. ¡Vuelve a revisar pronto!"
     lines = ["Estas son las próximas actividades disponibles:"]
     for activity in activities:
-        date_str = activity.start_datetime.strftime("%d-%m-%Y %H:%M")
+        date_str = activity.date_start.strftime("%d-%m-%Y")
         lines.append(f"- {activity.title} ({date_str}) en {activity.location}")
     lines.append("Puedes inscribirte desde la sección 'Actividades' del sitio.")
     return "\n".join(lines)
@@ -95,8 +95,8 @@ def get_bot_response(message: str) -> dict:
     if _contains_any(normalized, ACTIVITIES_KEYWORDS):
         return {"text": _list_upcoming_activities(), "intent": "activities", "confidence": 0.95}
 
-    faq, score = _match_faq(normalized)
-    if faq and score >= 0.55:
-        return {"text": faq.answer, "intent": "faq", "confidence": round(score, 2)}
+    content, score = _match_content(normalized)
+    if content and score >= 0.55:
+        return {"text": content.body, "intent": "content", "confidence": round(score, 2)}
 
     return {"text": FALLBACK_RESPONSE, "intent": "fallback", "confidence": round(score, 2)}

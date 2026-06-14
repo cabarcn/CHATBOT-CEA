@@ -1,17 +1,11 @@
 from django.contrib import admin
 
-from .models import Conversation, Message
+from .models import QueryLog
 
 
-class MessageInline(admin.TabularInline):
-    model = Message
-    extra = 0
-    readonly_fields = ("sender", "text", "intent", "confidence", "created_at")
-
-
-@admin.register(Conversation)
-class ConversationAdmin(admin.ModelAdmin):
-    list_display = ("id", "session_key", "user", "is_active", "created_at")
-    list_filter = ("is_active",)
-    search_fields = ("session_key", "user__username")
-    inlines = [MessageInline]
+@admin.register(QueryLog)
+class QueryLogAdmin(admin.ModelAdmin):
+    list_display = ("id", "user", "session_id", "intent", "confidence", "created_at")
+    list_filter = ("intent",)
+    search_fields = ("query_text", "response_text", "session_id", "user__username")
+    readonly_fields = ("user", "session_id", "query_text", "response_text", "intent", "confidence", "created_at")

@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
+from .models import UserNotificationPreferences
+
 User = get_user_model()
 
 
@@ -12,37 +14,26 @@ class UserSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "first_name",
-            "last_name",
-            "phone_number",
-            "rut",
-            "role",
-            "is_staff",
-            "date_joined",
+            "full_name",
+            "phone",
+            "is_admin",
+            "created_at",
+            "last_login",
         )
-        read_only_fields = ("id", "is_staff", "date_joined", "role")
+        read_only_fields = ("id", "is_admin", "created_at", "last_login")
 
 
-class RegisterSerializer(serializers.ModelSerializer):
+class UserCreateSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
-    password2 = serializers.CharField(write_only=True, required=True, label="Confirmar contraseña")
+    password_confirm = serializers.CharField(write_only=True, required=True, label="Confirmar contraseña")
 
     class Meta:
         model = User
-        fields = (
-            "username",
-            "email",
-            "password",
-            "password2",
-            "first_name",
-            "last_name",
-            "phone_number",
-            "rut",
-        )
+        fields = ("username", "email", "password", "password_confirm", "full_name", "phone")
 
     def validate(self, attrs):
-        if attrs["password"] != attrs["password2"]:
-            raise serializers.ValidationError({"password2": "Las contraseñas no coinciden."})
+        if attrs["password"] != attrs["password_confirm"]:
+            raise serializers.ValidationError({"password_confirm": "Las contraseñas no coinciden."})
         return attrs
 
     def validate_email(self, value):
@@ -51,12 +42,33 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value
 
     def create(self, validated_data):
-        validated_data.pop("password2")
+        validated_data.pop("password_confirm")
         password = validated_data.pop("password")
         user = User(**validated_data)
         user.set_password(password)
         user.save()
+        UserNotificationPreferences.objects.create(user=user)
         return user
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("full_name", "phone")
+
+
+class UserNotificationPreferencesSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserNotificationPreferences
+        fields = (
+            "email_confirmations",
+            "email_reminders",
+            "email_updates",
+            "sms_reminders",
+            "push_notifications",
+            "updated_at",
+        )
+        read_only_fields = ("updated_at",)
 
 
 class ChangePasswordSerializer(serializers.Serializer):

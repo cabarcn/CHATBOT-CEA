@@ -1,20 +1,48 @@
 from rest_framework import serializers
 
-from .models import Activity, Category
-
-
-class CategorySerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Category
-        fields = ("id", "name", "slug", "description")
+from .models import Activity
 
 
 class ActivitySerializer(serializers.ModelSerializer):
-    category = CategorySerializer(read_only=True)
-    category_id = serializers.PrimaryKeyRelatedField(
-        queryset=Category.objects.all(), source="category", write_only=True, required=False, allow_null=True
-    )
-    available_spots = serializers.ReadOnlyField()
+    available_cupo = serializers.ReadOnlyField()
+    is_full = serializers.ReadOnlyField()
+    inscriptions_count = serializers.IntegerField(source="inscriptions.count", read_only=True)
+
+    class Meta:
+        model = Activity
+        fields = (
+            "id",
+            "title",
+            "description",
+            "long_description",
+            "date_start",
+            "date_end",
+            "time_start",
+            "time_end",
+            "location",
+            "latitude",
+            "longitude",
+            "max_capacity",
+            "current_cupo",
+            "available_cupo",
+            "is_full",
+            "type",
+            "target_audience",
+            "instructor",
+            "instructor_email",
+            "requirements",
+            "materials_provided",
+            "image_url",
+            "is_active",
+            "inscriptions_count",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("id", "current_cupo", "created_at", "updated_at")
+
+
+class ActivityListSerializer(serializers.ModelSerializer):
+    available_cupo = serializers.ReadOnlyField()
     is_full = serializers.ReadOnlyField()
 
     class Meta:
@@ -22,28 +50,49 @@ class ActivitySerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "title",
-            "slug",
             "description",
-            "category",
-            "category_id",
+            "date_start",
+            "time_start",
             "location",
-            "start_datetime",
-            "end_datetime",
-            "capacity",
-            "status",
-            "image",
-            "available_spots",
+            "type",
+            "target_audience",
+            "image_url",
+            "available_cupo",
             "is_full",
-            "created_at",
-            "updated_at",
         )
-        read_only_fields = ("id", "created_at", "updated_at")
+
+
+class ActivityCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Activity
+        fields = (
+            "id",
+            "title",
+            "description",
+            "long_description",
+            "date_start",
+            "date_end",
+            "time_start",
+            "time_end",
+            "location",
+            "latitude",
+            "longitude",
+            "max_capacity",
+            "type",
+            "target_audience",
+            "instructor",
+            "instructor_email",
+            "requirements",
+            "materials_provided",
+            "image_url",
+            "is_active",
+        )
 
     def validate(self, attrs):
-        start = attrs.get("start_datetime", getattr(self.instance, "start_datetime", None))
-        end = attrs.get("end_datetime", getattr(self.instance, "end_datetime", None))
-        if start and end and end <= start:
+        date_start = attrs.get("date_start", getattr(self.instance, "date_start", None))
+        date_end = attrs.get("date_end", getattr(self.instance, "date_end", None))
+        if date_start and date_end and date_end < date_start:
             raise serializers.ValidationError(
-                {"end_datetime": "La fecha de término debe ser posterior a la fecha de inicio."}
+                {"date_end": "La fecha de término debe ser igual o posterior a la fecha de inicio."}
             )
         return attrs
