@@ -1,14 +1,19 @@
-import { Link } from "react-router-dom";
+import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import { Link as RouterLink } from "react-router-dom";
 
 function NotFoundPage() {
   return (
-    <div className="card" style={{ textAlign: "center" }}>
-      <h2>404 - Página no encontrada</h2>
-      <p>La página que buscas no existe.</p>
-      <Link to="/" className="btn">
+    <Paper sx={{ textAlign: "center", p: 6 }}>
+      <Typography variant="h4" component="h2" gutterBottom>
+        404 - Página no encontrada
+      </Typography>
+      <Typography sx={{ mb: 3 }}>La página que buscas no existe.</Typography>
+      <Button variant="contained" component={RouterLink} to="/">
         Volver al inicio
-      </Link>
-    </div>
+      </Button>
+    </Paper>
   );
 }
 

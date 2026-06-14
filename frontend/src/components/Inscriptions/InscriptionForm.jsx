@@ -1,4 +1,7 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
 
 import ErrorAlert from "../Common/ErrorAlert";
 import { createInscription } from "../../services/inscriptionService";
@@ -22,15 +25,15 @@ function InscriptionForm({ activity, onSuccess }) {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <Box component="form" onSubmit={handleSubmit}>
       <ErrorAlert message={error} />
-      <p>
+      <Typography variant="body2" sx={{ mb: 2 }}>
         Confirma tu inscripción a <strong>{activity.title}</strong>.
-      </p>
-      <button type="submit" className="btn" disabled={status === "loading" || activity.is_full}>
-        {status === "loading" ? "Inscribiendo..." : "Confirmar inscripción"}
-      </button>
-    </form>
+      </Typography>
+      <Button type="submit" variant="contained" disabled={status === "loading" || activity.is_full}>
+        {status === "loading" ? "Inscribiendo..." : activity.is_full ? "Sin cupos disponibles" : "Confirmar inscripción"}
+      </Button>
+    </Box>
   );
 }
 

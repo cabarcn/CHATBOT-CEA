@@ -1,4 +1,7 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import TextField from "@mui/material/TextField";
 
 function ChatInput({ onSend, disabled }) {
   const [value, setValue] = useState("");
@@ -11,24 +14,19 @@ function ChatInput({ onSend, disabled }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-      <input
-        type="text"
+    <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", gap: 1, mt: 2 }}>
+      <TextField
+        fullWidth
+        size="small"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="Escribe tu mensaje..."
-        style={{
-          flex: 1,
-          padding: "10px",
-          borderRadius: "var(--radius)",
-          border: "1px solid var(--color-border)",
-        }}
         disabled={disabled}
       />
-      <button type="submit" className="btn" disabled={disabled || !value.trim()}>
+      <Button type="submit" variant="contained" disabled={disabled || !value.trim()}>
         Enviar
-      </button>
-    </form>
+      </Button>
+    </Box>
   );
 }
 

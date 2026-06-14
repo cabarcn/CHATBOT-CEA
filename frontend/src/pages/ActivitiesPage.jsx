@@ -7,7 +7,7 @@ function ActivitiesPage() {
   return (
     <Routes>
       <Route index element={<ActivityList />} />
-      <Route path=":slug" element={<ActivityDetail />} />
+      <Route path=":id" element={<ActivityDetail />} />
     </Routes>
   );
 }

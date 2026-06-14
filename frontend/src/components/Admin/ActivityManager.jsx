@@ -1,46 +1,57 @@
 import { useEffect, useState } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardActions from "@mui/material/CardActions";
+import CardContent from "@mui/material/CardContent";
+import Grid from "@mui/material/Grid";
+import MenuItem from "@mui/material/MenuItem";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 
 import ErrorAlert from "../Common/ErrorAlert";
 import LoadingSpinner from "../Common/LoadingSpinner";
-import { formatDateTime } from "../../utils/formatters";
-import {
-  createActivity,
-  deleteActivity,
-  getActivities,
-  getCategories,
-  updateActivity,
-} from "../../services/activityService";
+import { ACTIVITY_TYPE_LABELS, TARGET_AUDIENCE_LABELS } from "../../utils/constants";
+import { formatDate, formatTime } from "../../utils/formatters";
+import { createActivity, deleteActivity, getActivities, updateActivity } from "../../services/activityService";
 
 const emptyForm = {
   title: "",
-  slug: "",
   description: "",
-  category_id: "",
+  long_description: "",
+  date_start: "",
+  time_start: "",
+  date_end: "",
+  time_end: "",
   location: "",
-  start_datetime: "",
-  end_datetime: "",
-  capacity: 0,
-  status: "draft",
+  type: "workshop",
+  target_audience: "todos",
+  max_capacity: 0,
+  instructor: "",
+  instructor_email: "",
+  requirements: "",
+  materials_provided: "",
+  image_url: "",
+  is_active: true,
 };
 
 function ActivityManager() {
   const [activities, setActivities] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(emptyForm);
-  const [editingSlug, setEditingSlug] = useState(null);
+  const [editingId, setEditingId] = useState(null);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState(null);
 
   const loadData = () => {
     setStatus("loading");
-    Promise.all([getActivities({ page_size: 100 }), getCategories()])
-      .then(([activitiesData, categoriesData]) => {
-        setActivities(activitiesData.results);
-        setCategories(categoriesData.results || categoriesData);
+    getActivities({ page_size: 100 })
+      .then((data) => {
+        setActivities(data.results);
         setStatus("succeeded");
       })
       .catch((err) => {
-        setError(err.response?.data || { detail: "No se pudieron cargar los datos." });
+        setError(err.response?.data || { detail: "No se pudieron cargar las actividades." });
         setStatus("failed");
       });
   };
@@ -50,23 +61,24 @@ function ActivityManager() {
   }, []);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
   };
 
   const resetForm = () => {
     setForm(emptyForm);
-    setEditingSlug(null);
+    setEditingId(null);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     try {
-      const payload = { ...form, capacity: Number(form.capacity) || 0 };
-      if (!payload.category_id) delete payload.category_id;
-      if (editingSlug) {
-        await updateActivity(editingSlug, payload);
+      const payload = { ...form, max_capacity: Number(form.max_capacity) || 0 };
+      if (!payload.date_end) delete payload.date_end;
+      if (!payload.time_end) delete payload.time_end;
+      if (editingId) {
+        await updateActivity(editingId, payload);
       } else {
         await createActivity(payload);
       }
@@ -78,22 +90,30 @@ function ActivityManager() {
   };
 
   const handleEdit = (activity) => {
-    setEditingSlug(activity.slug);
+    setEditingId(activity.id);
     setForm({
       title: activity.title,
-      slug: activity.slug,
       description: activity.description,
-      category_id: activity.category?.id || "",
+      long_description: activity.long_description || "",
+      date_start: activity.date_start || "",
+      time_start: activity.time_start?.slice(0, 5) || "",
+      date_end: activity.date_end || "",
+      time_end: activity.time_end?.slice(0, 5) || "",
       location: activity.location,
-      start_datetime: activity.start_datetime?.slice(0, 16) || "",
-      end_datetime: activity.end_datetime?.slice(0, 16) || "",
-      capacity: activity.capacity,
-      status: activity.status,
+      type: activity.type,
+      target_audience: activity.target_audience,
+      max_capacity: activity.max_capacity ?? 0,
+      instructor: activity.instructor || "",
+      instructor_email: activity.instructor_email || "",
+      requirements: activity.requirements || "",
+      materials_provided: activity.materials_provided || "",
+      image_url: activity.image_url || "",
+      is_active: activity.is_active ?? true,
     });
   };
 
-  const handleDelete = async (slug) => {
-    await deleteActivity(slug);
+  const handleDelete = async (id) => {
+    await deleteActivity(id);
     loadData();
   };
 
@@ -101,105 +121,213 @@ function ActivityManager() {
 
   return (
     <div>
-      <h2>Gestión de Actividades</h2>
+      <Typography variant="h5" component="h2" gutterBottom>
+        Gestión de Actividades
+      </Typography>
       <ErrorAlert message={error} />
-      <form className="card" onSubmit={handleSubmit} style={{ marginBottom: "24px" }}>
-        <h3>{editingSlug ? "Editar actividad" : "Nueva actividad"}</h3>
-        <div className="form-group">
-          <label htmlFor="title">Título</label>
-          <input id="title" name="title" value={form.title} onChange={handleChange} required />
-        </div>
-        <div className="form-group">
-          <label htmlFor="slug">Slug</label>
-          <input id="slug" name="slug" value={form.slug} onChange={handleChange} required />
-        </div>
-        <div className="form-group">
-          <label htmlFor="description">Descripción</label>
-          <textarea id="description" name="description" value={form.description} onChange={handleChange} rows={3} required />
-        </div>
-        <div className="form-group">
-          <label htmlFor="category_id">Categoría</label>
-          <select id="category_id" name="category_id" value={form.category_id} onChange={handleChange}>
-            <option value="">Sin categoría</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="form-group">
-          <label htmlFor="location">Ubicación</label>
-          <input id="location" name="location" value={form.location} onChange={handleChange} required />
-        </div>
-        <div style={{ display: "flex", gap: "12px" }}>
-          <div className="form-group" style={{ flex: 1 }}>
-            <label htmlFor="start_datetime">Inicio</label>
-            <input
-              id="start_datetime"
-              name="start_datetime"
-              type="datetime-local"
-              value={form.start_datetime}
+      <Paper component="form" onSubmit={handleSubmit} sx={{ p: 3, mb: 3 }}>
+        <Typography variant="h6" gutterBottom>
+          {editingId ? "Editar actividad" : "Nueva actividad"}
+        </Typography>
+        <Grid container spacing={2}>
+          <Grid item xs={12} sm={6}>
+            <TextField fullWidth label="Título" name="title" value={form.title} onChange={handleChange} required />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField fullWidth label="Ubicación" name="location" value={form.location} onChange={handleChange} required />
+          </Grid>
+          <Grid item xs={12}>
+            <TextField
+              fullWidth
+              label="Descripción"
+              name="description"
+              value={form.description}
               onChange={handleChange}
+              multiline
+              rows={2}
               required
             />
-          </div>
-          <div className="form-group" style={{ flex: 1 }}>
-            <label htmlFor="end_datetime">Término</label>
-            <input
-              id="end_datetime"
-              name="end_datetime"
-              type="datetime-local"
-              value={form.end_datetime}
+          </Grid>
+          <Grid item xs={12}>
+            <TextField
+              fullWidth
+              label="Descripción larga"
+              name="long_description"
+              value={form.long_description}
               onChange={handleChange}
+              multiline
+              rows={3}
+            />
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              fullWidth
+              select
+              label="Tipo"
+              name="type"
+              value={form.type}
+              onChange={handleChange}
+            >
+              {Object.entries(ACTIVITY_TYPE_LABELS).map(([key, label]) => (
+                <MenuItem key={key} value={key}>
+                  {label}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              fullWidth
+              select
+              label="Público objetivo"
+              name="target_audience"
+              value={form.target_audience}
+              onChange={handleChange}
+            >
+              {Object.entries(TARGET_AUDIENCE_LABELS).map(([key, label]) => (
+                <MenuItem key={key} value={key}>
+                  {label}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              fullWidth
+              type="number"
+              label="Capacidad máxima"
+              name="max_capacity"
+              value={form.max_capacity}
+              onChange={handleChange}
+              inputProps={{ min: 0 }}
+            />
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              fullWidth
+              select
+              label="Activa"
+              name="is_active"
+              value={form.is_active ? "true" : "false"}
+              onChange={(e) => setForm((prev) => ({ ...prev, is_active: e.target.value === "true" }))}
+            >
+              <MenuItem value="true">Sí</MenuItem>
+              <MenuItem value="false">No</MenuItem>
+            </TextField>
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              fullWidth
+              type="date"
+              label="Fecha de inicio"
+              name="date_start"
+              value={form.date_start}
+              onChange={handleChange}
+              InputLabelProps={{ shrink: true }}
               required
             />
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: "12px" }}>
-          <div className="form-group" style={{ flex: 1 }}>
-            <label htmlFor="capacity">Capacidad (0 = sin límite)</label>
-            <input id="capacity" name="capacity" type="number" min="0" value={form.capacity} onChange={handleChange} />
-          </div>
-          <div className="form-group" style={{ flex: 1 }}>
-            <label htmlFor="status">Estado</label>
-            <select id="status" name="status" value={form.status} onChange={handleChange}>
-              <option value="draft">Borrador</option>
-              <option value="published">Publicada</option>
-              <option value="cancelled">Cancelada</option>
-              <option value="finished">Finalizada</option>
-            </select>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: "8px" }}>
-          <button type="submit" className="btn">
-            {editingSlug ? "Guardar cambios" : "Crear actividad"}
-          </button>
-          {editingSlug && (
-            <button type="button" className="btn btn-outline" onClick={resetForm}>
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              fullWidth
+              type="time"
+              label="Hora de inicio"
+              name="time_start"
+              value={form.time_start}
+              onChange={handleChange}
+              InputLabelProps={{ shrink: true }}
+              required
+            />
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              fullWidth
+              type="date"
+              label="Fecha de término"
+              name="date_end"
+              value={form.date_end}
+              onChange={handleChange}
+              InputLabelProps={{ shrink: true }}
+            />
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              fullWidth
+              type="time"
+              label="Hora de término"
+              name="time_end"
+              value={form.time_end}
+              onChange={handleChange}
+              InputLabelProps={{ shrink: true }}
+            />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField fullWidth label="Instructor/a" name="instructor" value={form.instructor} onChange={handleChange} />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField
+              fullWidth
+              label="Correo del instructor/a"
+              name="instructor_email"
+              type="email"
+              value={form.instructor_email}
+              onChange={handleChange}
+            />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField fullWidth label="Requisitos" name="requirements" value={form.requirements} onChange={handleChange} multiline rows={2} />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField
+              fullWidth
+              label="Materiales proporcionados"
+              name="materials_provided"
+              value={form.materials_provided}
+              onChange={handleChange}
+              multiline
+              rows={2}
+            />
+          </Grid>
+          <Grid item xs={12}>
+            <TextField fullWidth label="URL de imagen" name="image_url" value={form.image_url} onChange={handleChange} />
+          </Grid>
+        </Grid>
+        <Box sx={{ display: "flex", gap: 1, mt: 2 }}>
+          <Button type="submit" variant="contained">
+            {editingId ? "Guardar cambios" : "Crear actividad"}
+          </Button>
+          {editingId && (
+            <Button type="button" variant="outlined" onClick={resetForm}>
               Cancelar
-            </button>
+            </Button>
           )}
-        </div>
-      </form>
+        </Box>
+      </Paper>
 
-      <div className="grid">
+      <Grid container spacing={2}>
         {activities.map((activity) => (
-          <div className="card" key={activity.id}>
-            <h3>{activity.title}</h3>
-            <p>{formatDateTime(activity.start_datetime)}</p>
-            <p>Estado: {activity.status}</p>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button type="button" className="btn btn-outline" onClick={() => handleEdit(activity)}>
-                Editar
-              </button>
-              <button type="button" className="btn" style={{ backgroundColor: "var(--color-error)" }} onClick={() => handleDelete(activity.slug)}>
-                Eliminar
-              </button>
-            </div>
-          </div>
+          <Grid item xs={12} sm={6} md={4} key={activity.id}>
+            <Card>
+              <CardContent>
+                <Typography variant="h6">{activity.title}</Typography>
+                <Typography variant="body2">
+                  {formatDate(activity.date_start)} {formatTime(activity.time_start)}
+                </Typography>
+                <Typography variant="body2">{ACTIVITY_TYPE_LABELS[activity.type] || activity.type}</Typography>
+                <Typography variant="body2">Cupos: {activity.available_cupo}</Typography>
+              </CardContent>
+              <CardActions>
+                <Button size="small" onClick={() => handleEdit(activity)}>
+                  Editar
+                </Button>
+                <Button size="small" color="error" onClick={() => handleDelete(activity.id)}>
+                  Eliminar
+                </Button>
+              </CardActions>
+            </Card>
+          </Grid>
         ))}
-      </div>
+      </Grid>
     </div>
   );
 }

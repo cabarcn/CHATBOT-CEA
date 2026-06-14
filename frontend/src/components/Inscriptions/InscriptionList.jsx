@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
+import Card from "@mui/material/Card";
+import CardActions from "@mui/material/CardActions";
+import CardContent from "@mui/material/CardContent";
+import Typography from "@mui/material/Typography";
 
 import ConfirmationModal from "./ConfirmationModal";
 import ErrorAlert from "../Common/ErrorAlert";
 import LoadingSpinner from "../Common/LoadingSpinner";
-import { INSCRIPTION_STATUS_LABELS } from "../../utils/constants";
-import { formatDateTime } from "../../utils/formatters";
+import { INSCRIPTION_STATUS_COLORS, INSCRIPTION_STATUS_LABELS } from "../../utils/constants";
+import { formatDate, formatTime } from "../../utils/formatters";
 import { cancelInscription, getMyInscriptions } from "../../services/inscriptionService";
 
 function InscriptionList() {
@@ -42,26 +50,44 @@ function InscriptionList() {
 
   return (
     <div>
-      <h2>Mis Inscripciones</h2>
-      {inscriptions.length === 0 && <p>Aún no tienes inscripciones registradas.</p>}
-      <div className="grid">
+      <Typography variant="h5" component="h2" gutterBottom>
+        Mis Inscripciones
+      </Typography>
+      {inscriptions.length === 0 && <Typography>Aún no tienes inscripciones registradas.</Typography>}
+      <Grid container spacing={2}>
         {inscriptions.map((inscription) => (
-          <div className="card" key={inscription.id}>
-            <h3>{inscription.activity?.title}</h3>
-            <p>
-              <strong>Fecha:</strong> {formatDateTime(inscription.activity?.start_datetime)}
-            </p>
-            <p>
-              <strong>Estado:</strong> {INSCRIPTION_STATUS_LABELS[inscription.status] || inscription.status}
-            </p>
-            {inscription.status !== "cancelled" && (
-              <button type="button" className="btn btn-outline" onClick={() => setSelected(inscription)}>
-                Cancelar inscripción
-              </button>
-            )}
-          </div>
+          <Grid item xs={12} sm={6} md={4} key={inscription.id}>
+            <Card>
+              <CardContent>
+                <Typography variant="h6" component="h3" gutterBottom>
+                  {inscription.activity?.title}
+                </Typography>
+                <Typography variant="body2">
+                  <strong>Fecha:</strong> {formatDate(inscription.activity?.date_start)}{" "}
+                  {formatTime(inscription.activity?.time_start)}
+                </Typography>
+                <Typography variant="body2">
+                  <strong>Código de confirmación:</strong> {inscription.confirmation_code}
+                </Typography>
+                <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                  <Chip
+                    size="small"
+                    label={INSCRIPTION_STATUS_LABELS[inscription.status] || inscription.status}
+                    color={INSCRIPTION_STATUS_COLORS[inscription.status] || "default"}
+                  />
+                </Stack>
+              </CardContent>
+              {inscription.status !== "cancelled" && (
+                <CardActions>
+                  <Button size="small" variant="outlined" onClick={() => setSelected(inscription)}>
+                    Cancelar inscripción
+                  </Button>
+                </CardActions>
+              )}
+            </Card>
+          </Grid>
         ))}
-      </div>
+      </Grid>
       <ConfirmationModal
         open={Boolean(selected)}
         inscription={selected}

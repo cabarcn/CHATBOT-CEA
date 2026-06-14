@@ -1,4 +1,8 @@
 import { useEffect, useRef } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
 
 import ChatInput from "./ChatInput";
 import MessageBubble from "./MessageBubble";
@@ -14,29 +18,31 @@ function ChatInterface() {
   }, [messages]);
 
   return (
-    <div className="card" style={{ display: "flex", flexDirection: "column", height: "70vh" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h2>Asistente Virtual CEA</h2>
-        <button type="button" className="btn btn-outline" onClick={reset}>
+    <Paper sx={{ display: "flex", flexDirection: "column", height: "70vh", p: 2 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <Typography variant="h5" component="h2">
+          Asistente Virtual CEA
+        </Typography>
+        <Button variant="outlined" onClick={reset}>
           Nueva conversación
-        </button>
-      </div>
+        </Button>
+      </Box>
       <ErrorAlert message={error} />
-      <div style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
+      <Box sx={{ flex: 1, overflowY: "auto", py: 1 }}>
         {messages.length === 0 && (
-          <p style={{ color: "var(--color-text-muted)" }}>
+          <Typography variant="body2" color="text.secondary">
             ¡Hola! Soy el asistente virtual del CEA. Pregúntame sobre actividades, inscripciones o escribe
             &quot;ayuda&quot;.
-          </p>
+          </Typography>
         )}
         {messages.map((message, index) => (
           <MessageBubble key={`${message.created_at}-${index}`} message={message} />
         ))}
         {status === "loading" && <MessageBubble message={{ sender: "bot", text: "Escribiendo..." }} />}
         <div ref={bottomRef} />
-      </div>
+      </Box>
       <ChatInput onSend={send} disabled={status === "loading"} />
-    </div>
+    </Paper>
   );
 }
 

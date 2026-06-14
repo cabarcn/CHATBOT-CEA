@@ -1,4 +1,9 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { useNavigate } from "react-router-dom";
 
 import ErrorAlert from "../Common/ErrorAlert";
@@ -9,7 +14,7 @@ function Login() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { status, error } = useAppSelector((state) => state.auth);
-  const [form, setForm] = useState({ username: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "" });
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -24,30 +29,39 @@ function Login() {
   };
 
   return (
-    <div className="card" style={{ maxWidth: "400px", margin: "40px auto" }}>
-      <h2>Iniciar sesión</h2>
-      <ErrorAlert message={error} />
-      <form onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label htmlFor="username">Usuario</label>
-          <input id="username" name="username" value={form.username} onChange={handleChange} required />
-        </div>
-        <div className="form-group">
-          <label htmlFor="password">Contraseña</label>
-          <input
+    <Box sx={{ maxWidth: 420, mx: "auto", mt: 4 }}>
+      <Paper sx={{ p: 4 }}>
+        <Typography variant="h5" component="h2" gutterBottom>
+          Iniciar sesión
+        </Typography>
+        <ErrorAlert message={error} />
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <TextField
+            id="email"
+            name="email"
+            label="Correo electrónico"
+            type="email"
+            value={form.email}
+            onChange={handleChange}
+            required
+            fullWidth
+          />
+          <TextField
             id="password"
             name="password"
+            label="Contraseña"
             type="password"
             value={form.password}
             onChange={handleChange}
             required
+            fullWidth
           />
-        </div>
-        <button type="submit" className="btn" disabled={status === "loading"} style={{ width: "100%" }}>
-          {status === "loading" ? "Ingresando..." : "Ingresar"}
-        </button>
-      </form>
-    </div>
+          <Button type="submit" variant="contained" disabled={status === "loading"} fullWidth>
+            {status === "loading" ? "Ingresando..." : "Ingresar"}
+          </Button>
+        </Box>
+      </Paper>
+    </Box>
   );
 }
 

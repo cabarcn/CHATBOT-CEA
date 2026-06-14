@@ -1,16 +1,21 @@
 import { useEffect, useState } from "react";
+import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 import { useParams } from "react-router-dom";
 
+import InscriptionForm from "../Inscriptions/InscriptionForm";
 import ErrorAlert from "../Common/ErrorAlert";
 import LoadingSpinner from "../Common/LoadingSpinner";
-import { ACTIVITY_STATUS_LABELS } from "../../utils/constants";
-import { formatDateTime } from "../../utils/formatters";
+import { ACTIVITY_TYPE_LABELS, TARGET_AUDIENCE_LABELS } from "../../utils/constants";
+import { formatDate, formatTime } from "../../utils/formatters";
 import { useAuth } from "../../hooks/useAuth";
 import { getActivity } from "../../services/activityService";
-import { createInscription } from "../../services/inscriptionService";
 
 function ActivityDetail() {
-  const { slug } = useParams();
+  const { id } = useParams();
   const { isAuthenticated } = useAuth();
   const [activity, setActivity] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -20,7 +25,7 @@ function ActivityDetail() {
   useEffect(() => {
     let isMounted = true;
     setStatus("loading");
-    getActivity(slug)
+    getActivity(id)
       .then((data) => {
         if (isMounted) {
           setActivity(data);
@@ -36,19 +41,13 @@ function ActivityDetail() {
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [id]);
 
-  const handleInscribe = async () => {
-    setInscriptionMessage(null);
-    try {
-      await createInscription(activity.id);
-      setInscriptionMessage({ type: "success", text: "Te has inscrito correctamente." });
-    } catch (err) {
-      setInscriptionMessage({
-        type: "error",
-        text: err.response?.data?.[0] || err.response?.data?.detail || "No se pudo completar la inscripción.",
-      });
-    }
+  const handleInscriptionSuccess = (inscription) => {
+    setInscriptionMessage({
+      type: "success",
+      text: `Te has inscrito correctamente. Código de confirmación: ${inscription.confirmation_code}`,
+    });
   };
 
   if (status === "loading") return <LoadingSpinner label="Cargando actividad..." />;
@@ -56,39 +55,58 @@ function ActivityDetail() {
   if (!activity) return null;
 
   return (
-    <div className="card">
-      <h2>{activity.title}</h2>
-      <p>{activity.description}</p>
-      <p>
-        <strong>Categoría:</strong> {activity.category?.name || "Sin categoría"}
-      </p>
-      <p>
-        <strong>Cuándo:</strong> {formatDateTime(activity.start_datetime)} - {formatDateTime(activity.end_datetime)}
-      </p>
-      <p>
+    <Paper sx={{ p: 3 }}>
+      <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: "wrap" }}>
+        <Chip label={ACTIVITY_TYPE_LABELS[activity.type] || activity.type} color="primary" />
+        <Chip
+          variant="outlined"
+          label={TARGET_AUDIENCE_LABELS[activity.target_audience] || activity.target_audience}
+        />
+      </Stack>
+      <Typography variant="h4" component="h2" gutterBottom>
+        {activity.title}
+      </Typography>
+      <Typography variant="body1" paragraph>
+        {activity.long_description || activity.description}
+      </Typography>
+      <Typography variant="body2">
+        <strong>Cuándo:</strong> {formatDate(activity.date_start)} {formatTime(activity.time_start)}
+        {activity.date_end ? ` — ${formatDate(activity.date_end)} ${formatTime(activity.time_end)}` : ""}
+      </Typography>
+      <Typography variant="body2">
         <strong>Dónde:</strong> {activity.location}
-      </p>
-      <p>
-        <strong>Estado:</strong> {ACTIVITY_STATUS_LABELS[activity.status] || activity.status}
-      </p>
-      {activity.available_spots !== null && (
-        <p>
-          <strong>Cupos disponibles:</strong> {activity.available_spots}
-        </p>
+      </Typography>
+      {activity.instructor && (
+        <Typography variant="body2">
+          <strong>Instructor/a:</strong> {activity.instructor}
+        </Typography>
       )}
+      {activity.requirements && (
+        <Typography variant="body2">
+          <strong>Requisitos:</strong> {activity.requirements}
+        </Typography>
+      )}
+      {activity.materials_provided && (
+        <Typography variant="body2">
+          <strong>Materiales:</strong> {activity.materials_provided}
+        </Typography>
+      )}
+      <Typography variant="body2" sx={{ mb: 2 }}>
+        <strong>Cupos disponibles:</strong> {activity.available_cupo}
+      </Typography>
+
       {inscriptionMessage && (
-        <div className={`alert ${inscriptionMessage.type === "success" ? "alert-success" : "alert-error"}`}>
-          {inscriptionMessage.text}
-        </div>
+        <Box sx={{ mb: 2 }}>
+          <Chip color="success" label={inscriptionMessage.text} sx={{ height: "auto", py: 1, "& .MuiChip-label": { whiteSpace: "normal" } }} />
+        </Box>
       )}
+
       {isAuthenticated ? (
-        <button type="button" className="btn" disabled={activity.is_full} onClick={handleInscribe}>
-          {activity.is_full ? "Sin cupos disponibles" : "Inscribirme"}
-        </button>
+        <InscriptionForm activity={activity} onSuccess={handleInscriptionSuccess} />
       ) : (
-        <p>Debes iniciar sesión para inscribirte en esta actividad.</p>
+        <Typography>Debes iniciar sesión para inscribirte en esta actividad.</Typography>
       )}
-    </div>
+    </Paper>
   );
 }
 

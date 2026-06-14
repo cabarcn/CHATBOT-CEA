@@ -1,4 +1,11 @@
 import { useState } from "react";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Grid from "@mui/material/Grid";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 
 import ErrorAlert from "../components/Common/ErrorAlert";
 import InscriptionList from "../components/Inscriptions/InscriptionList";
@@ -8,9 +15,8 @@ import { changePassword, updateProfile } from "../services/authService";
 function ProfilePage() {
   const { user } = useAuth();
   const [profileForm, setProfileForm] = useState({
-    first_name: user?.first_name || "",
-    last_name: user?.last_name || "",
-    phone_number: user?.phone_number || "",
+    full_name: user?.full_name || "",
+    phone: user?.phone || "",
   });
   const [passwordForm, setPasswordForm] = useState({ old_password: "", new_password: "" });
   const [message, setMessage] = useState(null);
@@ -53,62 +59,66 @@ function ProfilePage() {
 
   return (
     <div>
-      <h2>Mi Perfil</h2>
-      {message && <div className="alert alert-success">{message}</div>}
+      <Typography variant="h4" component="h2" gutterBottom>
+        Mi Perfil
+      </Typography>
+      {message && (
+        <Alert severity="success" sx={{ mb: 2 }}>
+          {message}
+        </Alert>
+      )}
       <ErrorAlert message={error} />
-      <div className="grid">
-        <form className="card" onSubmit={handleProfileSubmit}>
-          <h3>Datos personales</h3>
-          <div className="form-group">
-            <label htmlFor="first_name">Nombre</label>
-            <input id="first_name" name="first_name" value={profileForm.first_name} onChange={handleProfileChange} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="last_name">Apellido</label>
-            <input id="last_name" name="last_name" value={profileForm.last_name} onChange={handleProfileChange} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="phone_number">Teléfono</label>
-            <input id="phone_number" name="phone_number" value={profileForm.phone_number} onChange={handleProfileChange} />
-          </div>
-          <button type="submit" className="btn">
-            Guardar cambios
-          </button>
-        </form>
+      <Grid container spacing={2}>
+        <Grid item xs={12} sm={6}>
+          <Paper component="form" onSubmit={handleProfileSubmit} sx={{ p: 3 }}>
+            <Typography variant="h6" gutterBottom>
+              Datos personales
+            </Typography>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <TextField label="Nombre completo" name="full_name" value={profileForm.full_name} onChange={handleProfileChange} fullWidth />
+              <TextField label="Teléfono" name="phone" value={profileForm.phone} onChange={handleProfileChange} fullWidth />
+              <Button type="submit" variant="contained">
+                Guardar cambios
+              </Button>
+            </Box>
+          </Paper>
+        </Grid>
 
-        <form className="card" onSubmit={handlePasswordSubmit}>
-          <h3>Cambiar contraseña</h3>
-          <div className="form-group">
-            <label htmlFor="old_password">Contraseña actual</label>
-            <input
-              id="old_password"
-              name="old_password"
-              type="password"
-              value={passwordForm.old_password}
-              onChange={handlePasswordChange}
-              required
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="new_password">Nueva contraseña</label>
-            <input
-              id="new_password"
-              name="new_password"
-              type="password"
-              value={passwordForm.new_password}
-              onChange={handlePasswordChange}
-              required
-            />
-          </div>
-          <button type="submit" className="btn">
-            Actualizar contraseña
-          </button>
-        </form>
-      </div>
+        <Grid item xs={12} sm={6}>
+          <Paper component="form" onSubmit={handlePasswordSubmit} sx={{ p: 3 }}>
+            <Typography variant="h6" gutterBottom>
+              Cambiar contraseña
+            </Typography>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <TextField
+                label="Contraseña actual"
+                name="old_password"
+                type="password"
+                value={passwordForm.old_password}
+                onChange={handlePasswordChange}
+                required
+                fullWidth
+              />
+              <TextField
+                label="Nueva contraseña"
+                name="new_password"
+                type="password"
+                value={passwordForm.new_password}
+                onChange={handlePasswordChange}
+                required
+                fullWidth
+              />
+              <Button type="submit" variant="contained">
+                Actualizar contraseña
+              </Button>
+            </Box>
+          </Paper>
+        </Grid>
+      </Grid>
 
-      <div style={{ marginTop: "24px" }}>
+      <Box sx={{ mt: 4 }}>
         <InscriptionList />
-      </div>
+      </Box>
     </div>
   );
 }

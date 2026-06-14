@@ -1,4 +1,9 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { useNavigate } from "react-router-dom";
 
 import ErrorAlert from "../Common/ErrorAlert";
@@ -9,10 +14,10 @@ import { validateRegisterForm } from "../../utils/validators";
 const initialForm = {
   username: "",
   email: "",
-  first_name: "",
-  last_name: "",
+  full_name: "",
+  phone: "",
   password: "",
-  password2: "",
+  password_confirm: "",
 };
 
 function Register() {
@@ -39,59 +44,85 @@ function Register() {
   };
 
   return (
-    <div className="card" style={{ maxWidth: "480px", margin: "40px auto" }}>
-      <h2>Crear cuenta</h2>
-      <ErrorAlert message={error} />
-      <form onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label htmlFor="username">Usuario</label>
-          <input id="username" name="username" value={form.username} onChange={handleChange} required />
-          {formErrors.username && <span style={{ color: "var(--color-error)" }}>{formErrors.username}</span>}
-        </div>
-        <div className="form-group">
-          <label htmlFor="email">Correo electrónico</label>
-          <input id="email" name="email" type="email" value={form.email} onChange={handleChange} required />
-          {formErrors.email && <span style={{ color: "var(--color-error)" }}>{formErrors.email}</span>}
-        </div>
-        <div style={{ display: "flex", gap: "12px" }}>
-          <div className="form-group" style={{ flex: 1 }}>
-            <label htmlFor="first_name">Nombre</label>
-            <input id="first_name" name="first_name" value={form.first_name} onChange={handleChange} />
-          </div>
-          <div className="form-group" style={{ flex: 1 }}>
-            <label htmlFor="last_name">Apellido</label>
-            <input id="last_name" name="last_name" value={form.last_name} onChange={handleChange} />
-          </div>
-        </div>
-        <div className="form-group">
-          <label htmlFor="password">Contraseña</label>
-          <input
+    <Box sx={{ maxWidth: 480, mx: "auto", mt: 4 }}>
+      <Paper sx={{ p: 4 }}>
+        <Typography variant="h5" component="h2" gutterBottom>
+          Crear cuenta
+        </Typography>
+        <ErrorAlert message={error} />
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <TextField
+            id="username"
+            name="username"
+            label="Usuario"
+            value={form.username}
+            onChange={handleChange}
+            required
+            fullWidth
+            error={Boolean(formErrors.username)}
+            helperText={formErrors.username}
+          />
+          <TextField
+            id="email"
+            name="email"
+            label="Correo electrónico"
+            type="email"
+            value={form.email}
+            onChange={handleChange}
+            required
+            fullWidth
+            error={Boolean(formErrors.email)}
+            helperText={formErrors.email}
+          />
+          <TextField
+            id="full_name"
+            name="full_name"
+            label="Nombre completo"
+            value={form.full_name}
+            onChange={handleChange}
+            required
+            fullWidth
+            error={Boolean(formErrors.full_name)}
+            helperText={formErrors.full_name}
+          />
+          <TextField
+            id="phone"
+            name="phone"
+            label="Teléfono"
+            value={form.phone}
+            onChange={handleChange}
+            fullWidth
+          />
+          <TextField
             id="password"
             name="password"
+            label="Contraseña"
             type="password"
             value={form.password}
             onChange={handleChange}
             required
+            fullWidth
+            error={Boolean(formErrors.password)}
+            helperText={formErrors.password}
           />
-          {formErrors.password && <span style={{ color: "var(--color-error)" }}>{formErrors.password}</span>}
-        </div>
-        <div className="form-group">
-          <label htmlFor="password2">Confirmar contraseña</label>
-          <input
-            id="password2"
-            name="password2"
+          <TextField
+            id="password_confirm"
+            name="password_confirm"
+            label="Confirmar contraseña"
             type="password"
-            value={form.password2}
+            value={form.password_confirm}
             onChange={handleChange}
             required
+            fullWidth
+            error={Boolean(formErrors.password_confirm)}
+            helperText={formErrors.password_confirm}
           />
-          {formErrors.password2 && <span style={{ color: "var(--color-error)" }}>{formErrors.password2}</span>}
-        </div>
-        <button type="submit" className="btn" disabled={status === "loading"} style={{ width: "100%" }}>
-          {status === "loading" ? "Creando cuenta..." : "Crear cuenta"}
-        </button>
-      </form>
-    </div>
+          <Button type="submit" variant="contained" disabled={status === "loading"} fullWidth>
+            {status === "loading" ? "Creando cuenta..." : "Crear cuenta"}
+          </Button>
+        </Box>
+      </Paper>
+    </Box>
   );
 }
 
