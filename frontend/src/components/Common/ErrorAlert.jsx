@@ -1,7 +1,16 @@
+import Alert from "@mui/material/Alert";
+
 function ErrorAlert({ message }) {
   if (!message) return null;
-  const text = typeof message === "string" ? message : message.detail || JSON.stringify(message);
-  return <div className="alert alert-error">{text}</div>;
+  let text = message;
+  if (typeof message !== "string") {
+    text = message.detail || message.message || JSON.stringify(message);
+  }
+  return (
+    <Alert severity="error" sx={{ mb: 2 }}>
+      {text}
+    </Alert>
+  );
 }
 
 export default ErrorAlert;

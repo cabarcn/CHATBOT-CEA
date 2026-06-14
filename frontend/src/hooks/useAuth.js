@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { fetchCurrentUser, logout as logoutAction } from "../store/slices/authSlice";
+import { fetchCurrentUser, logoutUser } from "../store/slices/authSlice";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 
 export function useAuth() {
@@ -13,7 +13,7 @@ export function useAuth() {
     }
   }, [isAuthenticated, user, dispatch]);
 
-  const logout = () => dispatch(logoutAction());
+  const logout = () => dispatch(logoutUser());
 
   return { user, isAuthenticated, status, error, logout };
 }

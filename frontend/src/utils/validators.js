@@ -14,11 +14,14 @@ export function validateRegisterForm(values) {
   if (!isValidEmail(values.email || "")) {
     errors.email = "Ingresa un correo electrónico válido.";
   }
+  if (!values.full_name || values.full_name.trim().length < 2) {
+    errors.full_name = "Ingresa tu nombre completo.";
+  }
   if (!isValidPassword(values.password || "")) {
     errors.password = "La contraseña debe tener al menos 8 caracteres.";
   }
-  if (values.password !== values.password2) {
-    errors.password2 = "Las contraseñas no coinciden.";
+  if (values.password !== values.password_confirm) {
+    errors.password_confirm = "Las contraseñas no coinciden.";
   }
   return errors;
 }

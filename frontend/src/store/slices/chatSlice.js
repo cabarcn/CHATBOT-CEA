@@ -7,9 +7,11 @@ export const sendChatMessage = createAsyncThunk(
   "chat/sendMessage",
   async (message, { getState, rejectWithValue }) => {
     try {
-      const { sessionKey } = getState().chat;
-      const data = await chatService.sendMessage(message, sessionKey);
-      localStorage.setItem(CHAT_SESSION_KEY, data.session_key);
+      const { sessionId } = getState().chat;
+      const data = await chatService.sendMessage(message, sessionId);
+      if (data.session_id) {
+        localStorage.setItem(CHAT_SESSION_KEY, data.session_id);
+      }
       return data;
     } catch (error) {
       return rejectWithValue(error.response?.data || { detail: "No se pudo enviar el mensaje." });
@@ -18,7 +20,7 @@ export const sendChatMessage = createAsyncThunk(
 );
 
 const initialState = {
-  sessionKey: localStorage.getItem(CHAT_SESSION_KEY) || "",
+  sessionId: localStorage.getItem(CHAT_SESSION_KEY) || null,
   messages: [],
   status: "idle",
   error: null,
@@ -33,7 +35,7 @@ const chatSlice = createSlice({
     },
     clearChat(state) {
       state.messages = [];
-      state.sessionKey = "";
+      state.sessionId = null;
       localStorage.removeItem(CHAT_SESSION_KEY);
     },
   },
@@ -41,11 +43,18 @@ const chatSlice = createSlice({
     builder
       .addCase(sendChatMessage.pending, (state) => {
         state.status = "loading";
+        state.error = null;
       })
       .addCase(sendChatMessage.fulfilled, (state, action) => {
         state.status = "succeeded";
-        state.sessionKey = action.payload.session_key;
-        state.messages.push(action.payload.reply);
+        state.sessionId = action.payload.session_id;
+        state.messages.push({
+          sender: "bot",
+          text: action.payload.reply,
+          intent: action.payload.intent,
+          confidence: action.payload.confidence,
+          created_at: new Date().toISOString(),
+        });
       })
       .addCase(sendChatMessage.rejected, (state, action) => {
         state.status = "failed";

@@ -24,3 +24,9 @@ export function truncate(text, maxLength = 120) {
   if (!text) return "";
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 }
+
+export function formatTime(value) {
+  if (!value) return "";
+  // value is typically "HH:MM:SS"
+  return value.slice(0, 5);
+}

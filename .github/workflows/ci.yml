@@ -42,6 +42,14 @@ jobs:
       - name: Run tests with coverage
         run: pytest
 
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: backend/coverage.xml
+          flags: backend
+          fail_ci_if_error: false
+
   frontend:
     name: Frontend (lint + build)
     runs-on: ubuntu-latest

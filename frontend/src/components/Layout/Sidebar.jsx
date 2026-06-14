@@ -1,6 +1,12 @@
+import Drawer from "@mui/material/Drawer";
+import List from "@mui/material/List";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemText from "@mui/material/ListItemText";
 import { NavLink } from "react-router-dom";
 
 import { useAuth } from "../../hooks/useAuth";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { toggleSidebar } from "../../store/slices/uiSlice";
 
 const links = [
   { to: "/", label: "Inicio" },
@@ -11,46 +17,26 @@ const links = [
 
 function Sidebar() {
   const { user } = useAuth();
+  const dispatch = useAppDispatch();
+  const sidebarOpen = useAppSelector((state) => state.ui.sidebarOpen);
+
+  const close = () => dispatch(toggleSidebar());
 
   return (
-    <aside
-      style={{
-        width: "220px",
-        backgroundColor: "var(--color-surface)",
-        borderRight: "1px solid var(--color-border)",
-        padding: "16px",
-      }}
-    >
-      <nav style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+    <Drawer anchor="left" open={sidebarOpen} onClose={close} sx={{ display: { sm: "none" } }}>
+      <List sx={{ width: 240 }} onClick={close}>
         {links.map((link) => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            style={({ isActive }) => ({
-              padding: "8px 12px",
-              borderRadius: "var(--radius)",
-              color: isActive ? "#fff" : "var(--color-text)",
-              backgroundColor: isActive ? "var(--color-primary)" : "transparent",
-            })}
-          >
-            {link.label}
-          </NavLink>
+          <ListItemButton key={link.to} component={NavLink} to={link.to}>
+            <ListItemText primary={link.label} />
+          </ListItemButton>
         ))}
-        {user?.is_staff && (
-          <NavLink
-            to="/admin"
-            style={({ isActive }) => ({
-              padding: "8px 12px",
-              borderRadius: "var(--radius)",
-              color: isActive ? "#fff" : "var(--color-text)",
-              backgroundColor: isActive ? "var(--color-primary)" : "transparent",
-            })}
-          >
-            Administración
-          </NavLink>
+        {user?.is_admin && (
+          <ListItemButton component={NavLink} to="/admin">
+            <ListItemText primary="Administración" />
+          </ListItemButton>
         )}
-      </nav>
-    </aside>
+      </List>
+    </Drawer>
   );
 }
 

@@ -2,11 +2,11 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
 import * as authService from "../../services/authService";
 
-export const loginUser = createAsyncThunk("auth/login", async ({ username, password }, { rejectWithValue }) => {
+export const loginUser = createAsyncThunk("auth/login", async (credentials, { rejectWithValue }) => {
   try {
-    return await authService.login(username, password);
+    return await authService.login(credentials);
   } catch (error) {
-    return rejectWithValue(error.response?.data?.detail || "Credenciales inválidas.");
+    return rejectWithValue(error.response?.data || { detail: "Credenciales inválidas." });
   }
 });
 
@@ -26,6 +26,19 @@ export const fetchCurrentUser = createAsyncThunk("auth/me", async (_, { rejectWi
   }
 });
 
+export const updateCurrentUser = createAsyncThunk("auth/updateMe", async (payload, { rejectWithValue }) => {
+  try {
+    return await authService.updateProfile(payload);
+  } catch (error) {
+    return rejectWithValue(error.response?.data || { detail: "No se pudo actualizar el perfil." });
+  }
+});
+
+export const logoutUser = createAsyncThunk("auth/logout", async () => {
+  await authService.logoutRequest();
+  authService.clearTokens();
+});
+
 const initialState = {
   user: null,
   isAuthenticated: authService.isAuthenticated(),
@@ -37,10 +50,8 @@ const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
-    logout(state) {
-      authService.logout();
-      state.user = null;
-      state.isAuthenticated = false;
+    clearAuthError(state) {
+      state.error = null;
     },
   },
   extraReducers: (builder) => {
@@ -79,9 +90,16 @@ const authSlice = createSlice({
       .addCase(fetchCurrentUser.rejected, (state) => {
         state.user = null;
         state.isAuthenticated = false;
+      })
+      .addCase(updateCurrentUser.fulfilled, (state, action) => {
+        state.user = action.payload;
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.user = null;
+        state.isAuthenticated = false;
       });
   },
 });
 
-export const { logout } = authSlice.actions;
+export const { clearAuthError } = authSlice.actions;
 export default authSlice.reducer;

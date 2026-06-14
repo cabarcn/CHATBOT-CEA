@@ -4,11 +4,21 @@ export const ACCESS_TOKEN_KEY = "cea_access_token";
 export const REFRESH_TOKEN_KEY = "cea_refresh_token";
 export const CHAT_SESSION_KEY = "cea_chat_session";
 
-export const ACTIVITY_STATUS_LABELS = {
-  draft: "Borrador",
-  published: "Publicada",
-  cancelled: "Cancelada",
-  finished: "Finalizada",
+export const ACTIVITY_TYPE_LABELS = {
+  workshop: "Taller",
+  guided_tour: "Visita guiada",
+  webinar: "Webinar",
+  talk: "Charla",
+  exhibition: "Exposición",
+};
+
+export const TARGET_AUDIENCE_LABELS = {
+  ninos: "Niños",
+  adolescentes: "Adolescentes",
+  adultos: "Adultos",
+  profesores: "Profesores",
+  familias: "Familias",
+  todos: "Todos",
 };
 
 export const INSCRIPTION_STATUS_LABELS = {
@@ -17,4 +27,12 @@ export const INSCRIPTION_STATUS_LABELS = {
   cancelled: "Cancelada",
   attended: "Asistió",
   no_show: "No asistió",
+};
+
+export const INSCRIPTION_STATUS_COLORS = {
+  pending: "warning",
+  confirmed: "success",
+  cancelled: "default",
+  attended: "primary",
+  no_show: "error",
 };

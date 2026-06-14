@@ -91,28 +91,37 @@ docker compose up --build
 
 | Recurso | Endpoint |
 | --- | --- |
-| Autenticación | `POST /api/auth/token/`, `POST /api/auth/token/refresh/` |
-| Registro / Perfil | `POST /api/users/register/`, `GET/PATCH /api/users/me/` |
+| Registro | `POST /api/auth/register/` |
+| Login | `POST /api/auth/login/` |
+| Logout | `POST /api/auth/logout/` |
+| Refresh token | `POST /api/auth/token/refresh/` |
+| Perfil | `GET/PATCH /api/users/me/`, `GET/POST /api/users/me/notification-preferences/`, `POST /api/users/me/change-password/` |
 | Actividades | `GET/POST /api/activities/` |
-| Categorías | `GET/POST /api/activities/categories/` |
-| Inscripciones | `GET/POST /api/inscriptions/` |
-| Chatbot | `POST /api/chatbot/message/`, `GET /api/chatbot/conversations/<session_key>/` |
-| FAQs | `GET/POST /api/content/faqs/` |
-| Anuncios | `GET/POST /api/content/announcements/` |
+| Inscripciones | `GET/POST /api/inscriptions/`, `POST /api/inscriptions/{id}/cancel/`, `POST /api/inscriptions/{id}/mark_attended/` |
+| Chatbot | `POST /api/chatbot/message/`, `GET /api/chatbot/history/` |
+| Contenido educativo | `GET/POST /api/content/` |
+| Reportes (admin) | `GET /api/admin/reports/queries/`, `/activities/`, `/inscriptions/`, `/export/` |
+| Documentación | `GET /api/docs/` (Swagger), `GET /api/schema/` |
+| Salud | `GET /api/health/` |
 
 ## Chatbot
 
 El motor del chatbot (`apps/chatbot/engine.py`) responde basándose en:
 
 1. Saludos y mensajes de ayuda.
-2. Consultas sobre actividades próximas (consulta directa a la base de datos).
-3. Preguntas frecuentes (FAQ) administradas desde el panel de administración,
-   utilizando coincidencia de palabras clave y similitud de texto.
+2. Consultas sobre actividades próximas (consulta directa a la base de datos, usando
+   `Activity.date_start` y `Activity.is_active`).
+3. Contenido educativo (`EducationalContent`) administrado desde el panel de
+   administración, utilizando coincidencia de palabras clave y similitud de texto.
 4. Una respuesta de fallback cuando no se encuentra una coincidencia suficiente.
+
+Cada interacción se registra en `QueryLog` (consulta, respuesta, intent, confianza)
+para fines de auditoría y reportes.
 
 ## CI/CD
 
 El workflow `ci.yml` ejecuta linting (black, isort, flake8 para el backend; ESLint
-para el frontend), pruebas con cobertura (pytest) y build del frontend en cada push y
-pull request. El workflow `deploy.yml` construye y publica las imágenes Docker en
-GitHub Container Registry al hacer push a `main`.
+para el frontend), pruebas con cobertura (pytest, con subida a Codecov) y build del
+frontend en cada push y pull request. El workflow `deploy.yml` construye y publica las
+imágenes Docker en GitHub Container Registry y dispara un deploy hook de Render al
+hacer push a `main`.

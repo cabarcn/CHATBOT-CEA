@@ -33,7 +33,7 @@ services:
     env_file:
       - ./backend/.env
     environment:
-      DB_HOST: db
+      DATABASE_URL: postgresql://${DB_USER:-chatbot_cea}:${DB_PASSWORD:-chatbot_cea}@db:5432/${DB_NAME:-chatbot_cea}
       REDIS_URL: redis://redis:6379/0
     depends_on:
       db:

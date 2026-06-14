@@ -1,19 +1,31 @@
 import { api } from "./api";
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from "../utils/constants";
 
-export async function login(username, password) {
-  const { data } = await api.post("/auth/token/", { username, password });
+function persistTokens(data) {
   localStorage.setItem(ACCESS_TOKEN_KEY, data.access);
   localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh);
-  const user = await fetchProfile();
-  return user;
+}
+
+export async function login(payload) {
+  const { data } = await api.post("/auth/login/", payload);
+  persistTokens(data);
+  return data.user;
 }
 
 export async function register(payload) {
-  const { data } = await api.post("/users/register/", payload);
-  localStorage.setItem(ACCESS_TOKEN_KEY, data.access);
-  localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh);
+  const { data } = await api.post("/auth/register/", payload);
+  persistTokens(data);
   return data.user;
+}
+
+export async function logoutRequest() {
+  const refresh = localStorage.getItem(REFRESH_TOKEN_KEY);
+  if (!refresh) return;
+  try {
+    await api.post("/auth/logout/", { refresh });
+  } catch {
+    // ignore network errors on logout
+  }
 }
 
 export async function fetchProfile() {
@@ -27,11 +39,21 @@ export async function updateProfile(payload) {
 }
 
 export async function changePassword(payload) {
-  const { data } = await api.post("/users/change-password/", payload);
+  const { data } = await api.post("/users/me/change-password/", payload);
   return data;
 }
 
-export function logout() {
+export async function getNotificationPreferences() {
+  const { data } = await api.get("/users/me/notification-preferences/");
+  return data;
+}
+
+export async function updateNotificationPreferences(payload) {
+  const { data } = await api.post("/users/me/notification-preferences/", payload);
+  return data;
+}
+
+export function clearTokens() {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
 }

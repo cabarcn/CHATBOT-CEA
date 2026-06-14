@@ -5,7 +5,7 @@ import { useAppDispatch, useAppSelector } from "../store/hooks";
 
 export function useChat() {
   const dispatch = useAppDispatch();
-  const { messages, status, error, sessionKey } = useAppSelector((state) => state.chat);
+  const { messages, status, error, sessionId } = useAppSelector((state) => state.chat);
 
   const send = useCallback(
     (text) => {
@@ -18,5 +18,5 @@ export function useChat() {
 
   const reset = useCallback(() => dispatch(clearChat()), [dispatch]);
 
-  return { messages, status, error, sessionKey, send, reset };
+  return { messages, status, error, sessionId, send, reset };
 }

@@ -5,13 +5,8 @@ export async function getActivities(params = {}) {
   return data;
 }
 
-export async function getActivity(slug) {
-  const { data } = await api.get(`/activities/${slug}/`);
-  return data;
-}
-
-export async function getCategories() {
-  const { data } = await api.get("/activities/categories/");
+export async function getActivity(id) {
+  const { data } = await api.get(`/activities/${id}/`);
   return data;
 }
 
@@ -20,11 +15,11 @@ export async function createActivity(payload) {
   return data;
 }
 
-export async function updateActivity(slug, payload) {
-  const { data } = await api.patch(`/activities/${slug}/`, payload);
+export async function updateActivity(id, payload) {
+  const { data } = await api.patch(`/activities/${id}/`, payload);
   return data;
 }
 
-export async function deleteActivity(slug) {
-  await api.delete(`/activities/${slug}/`);
+export async function deleteActivity(id) {
+  await api.delete(`/activities/${id}/`);
 }

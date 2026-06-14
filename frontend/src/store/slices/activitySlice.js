@@ -13,26 +13,34 @@ export const fetchActivities = createAsyncThunk(
   }
 );
 
-export const fetchCategories = createAsyncThunk("activities/fetchCategories", async (_, { rejectWithValue }) => {
+export const fetchActivity = createAsyncThunk("activities/fetchOne", async (id, { rejectWithValue }) => {
   try {
-    return await activityService.getCategories();
+    return await activityService.getActivity(id);
   } catch (error) {
-    return rejectWithValue(error.response?.data);
+    return rejectWithValue(error.response?.data || { detail: "No se pudo cargar la actividad." });
   }
 });
 
 const initialState = {
   items: [],
   count: 0,
-  categories: [],
+  next: null,
+  previous: null,
+  current: null,
   status: "idle",
+  currentStatus: "idle",
   error: null,
 };
 
 const activitySlice = createSlice({
   name: "activities",
   initialState,
-  reducers: {},
+  reducers: {
+    clearCurrentActivity(state) {
+      state.current = null;
+      state.currentStatus = "idle";
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchActivities.pending, (state) => {
@@ -43,15 +51,27 @@ const activitySlice = createSlice({
         state.status = "succeeded";
         state.items = action.payload.results;
         state.count = action.payload.count;
+        state.next = action.payload.next;
+        state.previous = action.payload.previous;
       })
       .addCase(fetchActivities.rejected, (state, action) => {
         state.status = "failed";
         state.error = action.payload;
       })
-      .addCase(fetchCategories.fulfilled, (state, action) => {
-        state.categories = action.payload.results || action.payload;
+      .addCase(fetchActivity.pending, (state) => {
+        state.currentStatus = "loading";
+        state.error = null;
+      })
+      .addCase(fetchActivity.fulfilled, (state, action) => {
+        state.currentStatus = "succeeded";
+        state.current = action.payload;
+      })
+      .addCase(fetchActivity.rejected, (state, action) => {
+        state.currentStatus = "failed";
+        state.error = action.payload;
       });
   },
 });
 
+export const { clearCurrentActivity } = activitySlice.actions;
 export default activitySlice.reducer;
