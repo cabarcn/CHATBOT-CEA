@@ -1,0 +1,10 @@
+[tool.black]
+line-length = 119
+target-version = ["py311"]
+exclude = '''
+/(
+  migrations
+  | venv
+  | \.venv
+)/
+'''
