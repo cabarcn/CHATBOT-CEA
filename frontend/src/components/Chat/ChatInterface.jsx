@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
@@ -6,15 +6,30 @@ import Typography from "@mui/material/Typography";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import CircularProgress from "@mui/material/CircularProgress";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import List from "@mui/material/List";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemText from "@mui/material/ListItemText";
 
 import ChatInput from "./ChatInput";
 import MessageBubble from "./MessageBubble";
 import ErrorAlert from "../Common/ErrorAlert";
 import { useChat } from "../../hooks/useChat";
+import { useAuth } from "../../hooks/useAuth";
+import { api } from "../../services/api";
 
 function ChatInterface() {
   const { messages, status, error, send, reset } = useChat();
+  const { user } = useAuth();
+  const messagesContainerRef = useRef(null);
   const bottomRef = useRef(null);
+  const [activities, setActivities] = useState([]);
+  const [inscriptionDialogOpen, setInscriptionDialogOpen] = useState(false);
+  const [selectedActivity, setSelectedActivity] = useState(null);
+  const [inscribing, setInscribing] = useState(false);
 
   const suggestedQuestions = [
     "¿Cuáles son las próximas actividades?",
@@ -25,11 +40,55 @@ function ChatInterface() {
   ];
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    if (messagesContainerRef.current && bottomRef.current) {
+      setTimeout(() => {
+        bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 50);
+    }
+  }, [messages, status]);
 
   const handleSuggestedQuestion = (question) => {
     send(question);
+  };
+
+  const fetchActivities = async () => {
+    try {
+      const response = await api.get("/activities/?limit=100");
+      setActivities(response.data.results || []);
+    } catch (err) {
+      console.error("Error fetching activities:", err);
+    }
+  };
+
+  const openInscriptionDialog = () => {
+    if (!user) {
+      alert("Debes iniciar sesión para inscribirte en actividades.");
+      return;
+    }
+    fetchActivities();
+    setInscriptionDialogOpen(true);
+  };
+
+  const handleInscribe = async () => {
+    if (!selectedActivity || !user) return;
+
+    setInscribing(true);
+    try {
+      await api.post("/inscriptions/", {
+        activity: selectedActivity.id,
+      });
+      alert(`¡Inscripción exitosa en: ${selectedActivity.title}!`);
+      setInscriptionDialogOpen(false);
+      setSelectedActivity(null);
+    } catch (err) {
+      const errorMsg =
+        err.response?.data?.non_field_errors?.[0] ||
+        err.response?.data?.activity?.[0] ||
+        "Error al inscribirse";
+      alert(`Error: ${errorMsg}`);
+    } finally {
+      setInscribing(false);
+    }
   };
 
   return (
@@ -37,9 +96,8 @@ function ChatInterface() {
       sx={{
         display: "flex",
         flexDirection: "column",
-        height: "calc(100vh - 240px)",
-        minHeight: "500px",
-        maxHeight: "800px",
+        height: "100%",
+        width: "100%",
       }}
     >
       <Paper
@@ -72,18 +130,33 @@ function ChatInterface() {
               Disponible 24/7 para ayudarte
             </Typography>
           </Box>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={reset}
-            sx={{
-              borderRadius: "8px",
-              textTransform: "none",
-              fontWeight: 600,
-            }}
-          >
-            Nueva conversación
-          </Button>
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="contained"
+              color="primary"
+              size="small"
+              onClick={openInscriptionDialog}
+              sx={{
+                borderRadius: "8px",
+                textTransform: "none",
+                fontWeight: 600,
+              }}
+            >
+              Inscribirse
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={reset}
+              sx={{
+                borderRadius: "8px",
+                textTransform: "none",
+                fontWeight: 600,
+              }}
+            >
+              Nuevo
+            </Button>
+          </Stack>
         </Box>
 
         {/* Error Alert */}
@@ -199,6 +272,68 @@ function ChatInterface() {
           <ChatInput onSend={send} disabled={status === "loading"} />
         </Box>
       </Paper>
+
+      {/* Inscription Dialog */}
+      <Dialog
+        open={inscriptionDialogOpen}
+        onClose={() => {
+          setInscriptionDialogOpen(false);
+          setSelectedActivity(null);
+        }}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 700, color: "#1b5e20" }}>
+          Inscribirse en una Actividad
+        </DialogTitle>
+        <DialogContent sx={{ py: 2 }}>
+          {activities.length === 0 ? (
+            <Typography>Cargando actividades...</Typography>
+          ) : (
+            <List>
+              {activities.map((activity) => (
+                <ListItemButton
+                  key={activity.id}
+                  selected={selectedActivity?.id === activity.id}
+                  onClick={() => setSelectedActivity(activity)}
+                  sx={{
+                    borderRadius: "8px",
+                    mb: 1,
+                    backgroundColor:
+                      selectedActivity?.id === activity.id ? "#f1f8f6" : "transparent",
+                    "&:hover": {
+                      backgroundColor: "#f1f8f6",
+                    },
+                  }}
+                >
+                  <ListItemText
+                    primary={activity.title}
+                    secondary={`${activity.date_start} - ${activity.location}`}
+                    primaryTypographyProps={{ fontWeight: 600 }}
+                  />
+                </ListItemButton>
+              ))}
+            </List>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button
+            onClick={() => {
+              setInscriptionDialogOpen(false);
+              setSelectedActivity(null);
+            }}
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleInscribe}
+            disabled={!selectedActivity || inscribing}
+          >
+            {inscribing ? "Inscribiendo..." : "Inscribirse"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }
