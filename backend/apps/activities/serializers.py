@@ -95,4 +95,12 @@ class ActivityCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"date_end": "La fecha de término debe ser igual o posterior a la fecha de inicio."}
             )
+
+        time_start = attrs.get("time_start", getattr(self.instance, "time_start", None))
+        time_end = attrs.get("time_end", getattr(self.instance, "time_end", None))
+        if time_start and time_end and time_end <= time_start:
+            raise serializers.ValidationError(
+                {"time_end": "La hora de término debe ser posterior a la hora de inicio."}
+            )
+
         return attrs

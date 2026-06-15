@@ -4,6 +4,7 @@ import { Outlet } from "react-router-dom";
 
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
+import Footer from "./Footer";
 
 function Layout() {
   return (
@@ -13,6 +14,7 @@ function Layout() {
       <Container component="main" maxWidth="lg" sx={{ flex: 1, py: 4 }}>
         <Outlet />
       </Container>
+      <Footer />
     </Box>
   );
 }

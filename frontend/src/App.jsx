@@ -6,6 +6,7 @@ import AuthGuard from "./components/Auth/AuthGuard";
 import Login from "./components/Auth/Login";
 import Register from "./components/Auth/Register";
 import Layout from "./components/Layout/Layout";
+import GlobalNotification from "./components/Common/GlobalNotification";
 import AdminPage from "./pages/AdminPage";
 import ActivitiesPage from "./pages/ActivitiesPage";
 import ChatPage from "./pages/ChatPage";
@@ -18,6 +19,7 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <GlobalNotification />
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />} />
